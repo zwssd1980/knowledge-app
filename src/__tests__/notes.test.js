@@ -4,9 +4,31 @@ import Note from '../pages/note/[id]';
 import NewNote from '../pages/note/new';
 import { useRouter } from 'next/router';
 
+// Mock react-quill
+jest.mock('react-quill', () => {
+  return function MockReactQuill(props) {
+    return (
+      <div data-testid="quill-editor">
+        <input 
+          type="text" 
+          value={props.value || ''} 
+          onChange={(e) => props.onChange && props.onChange(e.target.value)}
+          placeholder={props.placeholder}
+        />
+      </div>
+    );
+  };
+});
+
 jest.mock('next/router', () => ({
   useRouter: jest.fn(),
 }));
+
+// Mock next/dynamic
+jest.mock('next/dynamic', () => (fn) => {
+  const Component = fn();
+  return Component;
+});
 
 describe('Notes CRUD Operations', () => {
   it('should render the dashboard with notes', () => {

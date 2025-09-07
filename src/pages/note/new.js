@@ -25,11 +25,13 @@ export default function NewNote() {
 <textarea
   value={content}
   onChange={e => setContent(e.target.value)}
+  placeholder="Enter note content"
+  className="border p-2 w-full mb-2"
 />
 <ReactMarkdown>{content}</ReactMarkdown>
       <button onClick={handleSave}>Save</button>
-      <Link href="/dashboard">
-        <a>Back to Dashboard</a>
+      <Link href="/dashboard" className="bg-blue-500 text-white p-2 mt-4 inline-block">
+        Back to Dashboard
       </Link>
     </div>
   );
