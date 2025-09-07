@@ -1,9 +1,18 @@
 "use client";
-
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import MDEditor from '@uiw/react-md-editor';
 
-function NoteTree({ notes, onNoteClick, selectedNote, onNewNote, onDeleteNote, onRenameNote }) {
+function NoteTree({
+  notes,
+  onNoteClick,
+  selectedNote,
+  onNewNote,
+  onDeleteNote,
+  onRenameNote,
+  searchTerm,
+  expandedNodes,
+  toggleExpand,
+}) {
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [newName, setNewName] = useState('');
 
@@ -13,15 +22,31 @@ function NoteTree({ notes, onNoteClick, selectedNote, onNewNote, onDeleteNote, o
   };
 
   const handleRenameSubmit = (noteId) => {
-    onRenameNote(noteId, newName);
-    setEditingNoteId(null);
+    if (newName.trim()) {
+      onRenameNote(noteId, newName);
+      setEditingNoteId(null);
+    }
   };
+
+  const filteredNotes = notes.filter(note => {
+    if (!searchTerm) return true;
+    return note.name.includes(searchTerm) ||
+           (note.children && note.children.some(child => child.name.includes(searchTerm)));
+  });
 
   return (
     <ul className="pl-4">
-      {notes.map(note => (
+      {filteredNotes.map(note => (
         <li key={note.id}>
-          <div className={`flex justify-between items-center cursor-pointer p-2 rounded ${selectedNote?.id === note.id ? 'bg-gray-700' : ''}`}>
+          <div
+            className={`flex justify-between items-center cursor-pointer p-2 rounded ${selectedNote?.id === note.id ? 'bg-gray-700' : ''}`}
+            style={{ paddingLeft: `${note.depth * 15}px` }}
+          >
+            {note.children && note.children.length > 0 && (
+              <button onClick={() => toggleExpand(note.id)} className="mr-2">
+                {expandedNodes[note.id] ? '▼' : '▶'}
+              </button>
+            )}
             {editingNoteId === note.id ? (
               <input
                 type="text"
@@ -33,14 +58,42 @@ function NoteTree({ notes, onNoteClick, selectedNote, onNewNote, onDeleteNote, o
                 autoFocus
               />
             ) : (
-              <span onClick={() => onNoteClick(note)} onDoubleClick={() => handleRename(note)} className="flex-grow">{note.name}</span>
+              <span
+                onClick={() => onNoteClick(note)}
+                onDoubleClick={() => handleRename(note)}
+                className="flex-grow"
+              >
+                {note.name}
+              </span>
             )}
             <div>
-              <button onClick={() => onNewNote(note.id)} className="text-green-500 hover:text-green-700 mr-2">+</button>
-              <button onClick={() => onDeleteNote(note.id)} className="text-red-500 hover:text-red-700">x</button>
+              <button
+                onClick={() => onNewNote(note.id)}
+                className="text-green-500 hover:text-green-700 mr-2"
+              >
+                +
+              </button>
+              <button
+                onClick={() => onDeleteNote(note.id)}
+                className="text-red-500 hover:text-red-700"
+              >
+                ×
+              </button>
             </div>
           </div>
-          {note.children && <NoteTree notes={note.children} onNoteClick={onNoteClick} selectedNote={selectedNote} onNewNote={onNewNote} onDeleteNote={onDeleteNote} onRenameNote={onRenameNote} />}
+          {note.children && note.children.length > 0 && expandedNodes[note.id] && (
+            <NoteTree
+              notes={note.children}
+              onNoteClick={onNoteClick}
+              selectedNote={selectedNote}
+              onNewNote={onNewNote}
+              onDeleteNote={onDeleteNote}
+              onRenameNote={onRenameNote}
+              searchTerm={searchTerm}
+              expandedNodes={expandedNodes}
+              toggleExpand={toggleExpand}
+            />
+          )}
         </li>
       ))}
     </ul>
@@ -52,6 +105,22 @@ export default function KnowledgeBase() {
   const [selectedNote, setSelectedNote] = useState(null);
   const [noteContent, setNoteContent] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [expandedNodes, setExpandedNodes] = useState({});
+  const [debouncedContent, setDebouncedContent] = useState('');
+  const debounceTimer = useRef(null);
+
+  // 初始化展开所有根节点
+  useEffect(() => {
+    if (notes.length > 0) {
+      const initialExpanded = {};
+      notes.forEach(note => {
+        if (note.children && note.children.length > 0) {
+          initialExpanded[note.id] = true;
+        }
+      });
+      setExpandedNodes(initialExpanded);
+    }
+  }, [notes]);
 
   useEffect(() => {
     fetch('/api/notes?user=user1')
@@ -60,6 +129,28 @@ export default function KnowledgeBase() {
         setNotes(data);
       });
   }, []);
+
+  useEffect(() => {
+    if (debounceTimer.current) {
+      clearTimeout(debounceTimer.current);
+    }
+    debounceTimer.current = setTimeout(() => {
+      setDebouncedContent(noteContent);
+    }, 1000);
+  }, [noteContent]);
+
+  useEffect(() => {
+    if (debouncedContent !== noteContent && selectedNote) {
+      handleSave();
+    }
+  }, [debouncedContent]);
+
+  const toggleExpand = (noteId) => {
+    setExpandedNodes(prev => ({
+      ...prev,
+      [noteId]: !prev[noteId],
+    }));
+  };
 
   const handleNoteClick = (note) => {
     if (note.content) {
@@ -70,13 +161,16 @@ export default function KnowledgeBase() {
 
   const handleSave = () => {
     if (!selectedNote) return;
-
     fetch('/api/notes', {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ user: 'user1', id: selectedNote.id, content: noteContent }),
+      body: JSON.stringify({
+        user: 'user1',
+        id: selectedNote.id,
+        content: noteContent,
+      }),
     });
   };
 
@@ -86,29 +180,37 @@ export default function KnowledgeBase() {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ user: 'user1', content: '# New Note', parent: parentId }),
+      body: JSON.stringify({
+        user: 'user1',
+        content: '# New Note',
+        parent: parentId,
+      }),
     })
-    .then(res => res.json())
-    .then(newNote => {
-      const addNoteToTree = (nodes, parentId, newNode) => {
-        return nodes.map(node => {
-          if (node.id === parentId) {
-            return {
-              ...node,
-              children: [...(node.children || []), newNode],
-            };
-          }
-          if (node.children) {
-            return {
-              ...node,
-              children: addNoteToTree(node.children, parentId, newNode),
-            };
-          }
-          return node;
-        });
-      };
-      setNotes(prevNotes => addNoteToTree(prevNotes, parentId, newNote));
-    });
+      .then(res => res.json())
+      .then(newNote => {
+        const addNoteToTree = (nodes, parentId, newNode) => {
+          return nodes.map(node => {
+            if (node.id === parentId) {
+              return {
+                ...node,
+                children: [...(node.children || []), newNode],
+              };
+            }
+            if (node.children) {
+              return {
+                ...node,
+                children: addNoteToTree(node.children, parentId, newNode),
+              };
+            }
+            return node;
+          });
+        };
+        setNotes(prevNotes => addNoteToTree(prevNotes, parentId, newNote));
+        setExpandedNodes(prev => ({
+          ...prev,
+          [parentId]: true,
+        }));
+      });
   };
 
   const handleDeleteNote = (noteId) => {
@@ -119,24 +221,26 @@ export default function KnowledgeBase() {
       },
       body: JSON.stringify({ user: 'user1', id: noteId }),
     })
-    .then(() => {
-      const removeNoteFromTree = (nodes, id) => {
-        return nodes.filter(node => node.id !== id).map(node => {
-          if (node.children) {
-            return {
-              ...node,
-              children: removeNoteFromTree(node.children, id),
-            };
-          }
-          return node;
-        });
-      };
-      setNotes(prevNotes => removeNoteFromTree(prevNotes, noteId));
-      if (selectedNote?.id === noteId) {
-        setSelectedNote(null);
-        setNoteContent('');
-      }
-    });
+      .then(() => {
+        const removeNoteFromTree = (nodes, id) => {
+          return nodes
+            .filter(node => node.id !== id)
+            .map(node => {
+              if (node.children) {
+                return {
+                  ...node,
+                  children: removeNoteFromTree(node.children, id),
+                };
+              }
+              return node;
+            });
+        };
+        setNotes(prevNotes => removeNoteFromTree(prevNotes, noteId));
+        if (selectedNote?.id === noteId) {
+          setSelectedNote(null);
+          setNoteContent('');
+        }
+      });
   };
 
   const handleRenameNote = (noteId, newName) => {
@@ -147,28 +251,28 @@ export default function KnowledgeBase() {
       },
       body: JSON.stringify({ user: 'user1', id: noteId, newName }),
     })
-    .then(() => {
-      const renameNoteInTree = (nodes, id, newName) => {
-        return nodes.map(node => {
-          if (node.id === id) {
-            return { ...node, name: newName };
-          }
-          if (node.children) {
-            return {
-              ...node,
-              children: renameNoteInTree(node.children, id, newName),
-            };
-          }
-          return node;
-        });
-      };
-      setNotes(prevNotes => renameNoteInTree(prevNotes, noteId, newName));
-    });
+      .then(() => {
+        const renameNoteInTree = (nodes, id, newName) => {
+          return nodes.map(node => {
+            if (node.id === id) {
+              return { ...node, name: newName };
+            }
+            if (node.children) {
+              return {
+                ...node,
+                children: renameNoteInTree(node.children, id, newName),
+              };
+            }
+            return node;
+          });
+        };
+        setNotes(prevNotes => renameNoteInTree(prevNotes, noteId, newName));
+      });
   };
 
   return (
     <div className="flex h-screen bg-gray-800 text-white" data-color-mode="dark">
-      {/* Left Sidebar for Note Tree */}
+      {/* 左侧笔记树 */}
       <div className="w-1/4 bg-gray-900 p-4 overflow-auto">
         <h2 className="text-lg font-bold mb-4">Notes</h2>
         <input
@@ -178,32 +282,69 @@ export default function KnowledgeBase() {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
-        <NoteTree notes={notes} onNoteClick={handleNoteClick} selectedNote={selectedNote} onNewNote={handleNewNote} onDeleteNote={handleDeleteNote} onRenameNote={handleRenameNote} />
+        <NoteTree
+          notes={notes}
+          onNoteClick={handleNoteClick}
+          selectedNote={selectedNote}
+          onNewNote={handleNewNote}
+          onDeleteNote={handleDeleteNote}
+          onRenameNote={handleRenameNote}
+          searchTerm={searchTerm}
+          expandedNodes={expandedNodes}
+          toggleExpand={toggleExpand}
+        />
       </div>
 
-      {/* Main Content Area */}
+      {/* 右侧编辑器 */}
       <div className="w-3/4 flex flex-col">
-        {/* Toolbar */}
+        {/* 工具栏 */}
         <div className="flex justify-between items-center p-4 bg-gray-800 border-b border-gray-700">
-          <h2 className="text-lg font-bold">{selectedNote ? selectedNote.name : 'Editor'}</h2>
           <div>
-            <button onClick={() => handleNewNote(null)} className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded mr-2">
+            <h2 className="text-lg font-bold">
+              {selectedNote ? selectedNote.name : 'Editor'}
+            </h2>
+            {selectedNote && (
+              <div className="text-sm text-gray-400 mt-1">
+                <span>Created: {new Date(selectedNote.createdAt).toLocaleString()}</span>
+                <span className="ml-4">Updated: {new Date(selectedNote.updatedAt).toLocaleString()}</span>
+              </div>
+            )}
+          </div>
+          <div>
+            <button
+              onClick={() => handleNewNote(null)}
+              className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded mr-2"
+            >
               New Note
             </button>
-            <button onClick={handleSave} className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+            <button
+              onClick={handleSave}
+              className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+            >
               Save
             </button>
           </div>
         </div>
 
-        {/* Editor */}
+        {/* 编辑器 */}
         <div className="flex-grow p-4">
-          <MDEditor
-            value={noteContent}
-            onChange={(value) => setNoteContent(value || '')}
-            height="100%"
-            preview="live"
-          />
+          {selectedNote ? (
+            <MDEditor
+              value={noteContent}
+              onChange={setNoteContent}
+              height="100%"
+              preview="live"
+              toolbar={[
+                'bold', 'italic', 'strikethrough', 'hr',
+                'title', 'list', 'quote', 'code', 'link', 'image',
+                'table', 'save',
+              ]}
+            />
+          ) : (
+            <div className="text-gray-500 text-center mt-20">
+              Select a note to edit or create a new note.
+            </div>
+          )}
         </div>
       </div>
     </div>
