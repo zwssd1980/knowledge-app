@@ -110,7 +110,7 @@ const exportAsMarkdown = (note) => {
         {filteredNotes.map(note => (
           <li key={note.id} className="border p-4">
             <Link href={`/note/${note.id}`}>
-              <a><ReactMarkdown>{note.content}</ReactMarkdown></a>
+              <ReactMarkdown>{note.content}</ReactMarkdown>
             </Link>
 <div className="flex space-x-2 mt-2">
   <button
@@ -135,8 +135,7 @@ const exportAsMarkdown = (note) => {
           </li>
         ))}
       </ul>
-      <Link href="/note/new">
-        <a className="bg-blue-500 text-white p-2 mt-4 inline-block">Create New Note</a>
+      <Link href="/note/new" className="bg-blue-500 text-white p-2 mt-4 inline-block">Create New Note
       </Link>
     </div>
   </div>
