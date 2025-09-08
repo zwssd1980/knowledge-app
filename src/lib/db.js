@@ -1,16 +1,11 @@
-import mysql from 'mysql2';
+import sqlite3 from 'sqlite3';
+import { open } from 'sqlite';
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || '192.168.1.10',
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '123123',
-  database: process.env.DB_NAME || 'knowledge_app',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
-});
+async function getDbConnection() {
+  return open({
+    filename: process.env.DB_FILE || './db/knowledge_app.sqlite',
+    driver: sqlite3.Database
+  });
+}
 
-// 获取promise接口
-const promisePool = pool.promise();
-
-export default promisePool;
+export default getDbConnection;

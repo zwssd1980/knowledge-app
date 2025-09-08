@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
 import MDEditor from '@uiw/react-md-editor';
+import getDbConnection from '../../lib/db';
 
 function NoteTree({
   notes,
@@ -30,7 +31,7 @@ function NoteTree({
 
   // 确保notes是数组
   const safeNotes = Array.isArray(notes) ? notes : [];
-  
+
   const filteredNotes = safeNotes.filter(note => {
     if (!searchTerm) return true;
     return note.name.includes(searchTerm) ||
@@ -116,18 +117,20 @@ export default function KnowledgeBase() {
 
   // 移除初始化展开根节点的useEffect，因为已经在获取笔记时处理
   useEffect(() => {
-    fetch('/api/notes?user=user1')
-      .then(res => res.json())
-      .then(data => {
+    async function fetchNotes() {
+      try {
+        const db = await getDbConnection();
+        const data = await db.all('SELECT id, name, content, parent_id, created_at, updated_at FROM notes WHERE user_id = (SELECT id FROM users WHERE username = ?)', ['user1']);
+
         // 确保data是数组
         const safeData = Array.isArray(data) ? data : [];
         setNotes(safeData);
-        
+
         // 初始化展开所有节点
         const initialExpanded = {};
         const expandAllNodes = (nodes) => {
           if (!Array.isArray(nodes)) return;
-          
+
           nodes.forEach(node => {
             if (node && node.id && node.children && node.children.length > 0) {
               initialExpanded[node.id] = true;
@@ -135,14 +138,16 @@ export default function KnowledgeBase() {
             }
           });
         };
-        
+
         expandAllNodes(safeData);
         setExpandedNodes(initialExpanded);
-      })
-      .catch(error => {
+      } catch (error) {
         console.error('Error fetching notes:', error);
         setNotes([]);
-      });
+      }
+    }
+
+    fetchNotes();
   }, []);
 
   useEffect(() => {
@@ -172,122 +177,109 @@ export default function KnowledgeBase() {
     setNoteContent(note.content || '');
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!selectedNote) return;
-    fetch('/api/notes', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        user: 'user1',
-        id: selectedNote.id,
-        content: noteContent,
-      }),
-    });
+    try {
+      const db = await getDbConnection();
+      await db.run('UPDATE notes SET content = ? WHERE id = ? AND user_id = (SELECT id FROM users WHERE username = ?)', [noteContent, selectedNote.id, 'user1']);
+    } catch (error) {
+      console.error('Error saving note:', error);
+    }
   };
 
-  const handleNewNote = (parentId) => {
-    fetch('/api/notes', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        user: 'user1',
-        content: '# New Note',
-        parent: parentId,
-      }),
-    })
-      .then(res => res.json())
-      .then(newNote => {
-        // 确保newNote有正确的格式
-        const formattedNote = {
-          ...newNote,
-          id: newNote.id.toString(),
-          children: newNote.children || [],
-        };
-        
-        const addNoteToTree = (nodes, parentId, newNode) => {
-          return nodes.map(node => {
-            if (node.id === parentId) {
-              return {
-                ...node,
-                children: [...(node.children || []), newNode],
-              };
-            }
+  const handleNewNote = async (parentId) => {
+    try {
+      const db = await getDbConnection();
+      const result = await db.run('INSERT INTO notes (name, content, user_id, parent_id) VALUES (?, ?, (SELECT id FROM users WHERE username = ?), ?)', ['New Note', '# New Note', 'user1', parentId || null]);
+      const newNoteId = result.lastID;
+
+      const newNote = await db.get('SELECT id, name, content, created_at, updated_at FROM notes WHERE id = ?', [newNoteId]);
+
+      // 确保newNote有正确的格式
+      const formattedNote = {
+        ...newNote,
+        id: newNote.id.toString(),
+        children: [],
+      };
+
+      const addNoteToTree = (nodes, parentId, newNode) => {
+        return nodes.map(node => {
+          if (node.id === parentId) {
+            return {
+              ...node,
+              children: [...(node.children || []), newNode],
+            };
+          }
+          if (node.children) {
+            return {
+              ...node,
+              children: addNoteToTree(node.children, parentId, newNode),
+            };
+          }
+          return node;
+        });
+      };
+      setNotes(prevNotes => addNoteToTree(prevNotes, parentId, formattedNote));
+      setExpandedNodes(prev => ({
+        ...prev,
+        [parentId]: true,
+      }));
+    } catch (error) {
+      console.error('Error creating new note:', error);
+    }
+  };
+
+  const handleDeleteNote = async (noteId) => {
+    try {
+      const db = await getDbConnection();
+      await db.run('DELETE FROM notes WHERE id = ? AND user_id = (SELECT id FROM users WHERE username = ?)', [noteId, 'user1']);
+
+      const removeNoteFromTree = (nodes, id) => {
+        return nodes
+          .filter(node => node.id !== id)
+          .map(node => {
             if (node.children) {
               return {
                 ...node,
-                children: addNoteToTree(node.children, parentId, newNode),
+                children: removeNoteFromTree(node.children, id),
               };
             }
             return node;
           });
-        };
-        setNotes(prevNotes => addNoteToTree(prevNotes, parentId, formattedNote));
-        setExpandedNodes(prev => ({
-          ...prev,
-          [parentId]: true,
-        }));
-      });
+      };
+      setNotes(prevNotes => removeNoteFromTree(prevNotes, noteId));
+      if (selectedNote?.id === noteId) {
+        setSelectedNote(null);
+        setNoteContent('');
+      }
+    } catch (error) {
+      console.error('Error deleting note:', error);
+    }
   };
 
-  const handleDeleteNote = (noteId) => {
-    fetch('/api/notes', {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ user: 'user1', id: noteId }),
-    })
-      .then(() => {
-        const removeNoteFromTree = (nodes, id) => {
-          return nodes
-            .filter(node => node.id !== id)
-            .map(node => {
-              if (node.children) {
-                return {
-                  ...node,
-                  children: removeNoteFromTree(node.children, id),
-                };
-              }
-              return node;
-            });
-        };
-        setNotes(prevNotes => removeNoteFromTree(prevNotes, noteId));
-        if (selectedNote?.id === noteId) {
-          setSelectedNote(null);
-          setNoteContent('');
-        }
-      });
-  };
+  const handleRenameNote = async (noteId, newName) => {
+    try {
+      const db = await getDbConnection();
+      await db.run('UPDATE notes SET name = ? WHERE id = ? AND user_id = (SELECT id FROM users WHERE username = ?)', [newName, noteId, 'user1']);
 
-  const handleRenameNote = (noteId, newName) => {
-    fetch('/api/notes', {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ user: 'user1', id: noteId, newName }),
-    })
-      .then(() => {
-        const renameNoteInTree = (nodes, id, newName) => {
-          return nodes.map(node => {
-            if (node.id === id) {
-              return { ...node, name: newName };
-            }
-            if (node.children) {
-              return {
-                ...node,
-                children: renameNoteInTree(node.children, id, newName),
-              };
-            }
-            return node;
-          });
-        };
-        setNotes(prevNotes => renameNoteInTree(prevNotes, noteId, newName));
-      });
+      const renameNoteInTree = (nodes, id, newName) => {
+        return nodes.map(node => {
+          if (node.id === id) {
+            return { ...node, name: newName };
+          }
+          if (node.children) {
+            return {
+              ...node,
+              children: renameNoteInTree(node.children, id, newName),
+            };
+          }
+          return node;
+        });
+      };
+      setNotes(prevNotes => renameNoteInTree(prevNotes, noteId, newName));
+    } catch (error) {
+      console.error('Error renaming note:', error);
+    }
   };
 
   return (
