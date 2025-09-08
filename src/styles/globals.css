@@ -126,3 +126,20 @@ body {
 .px-4 {
     padding-inline: 16px;
 }
+
+.border-border, .border-border\/20 {
+    border-color: oklch(88.47% .0069 97.3627);
+}
+
+.border {
+    border-style: solid;
+    border-width: 1px;
+}
+
+.rounded-lg {
+    border-radius: .5rem;
+}
+
+.mb-2 {
+    margin-bottom: 8px;
+}
