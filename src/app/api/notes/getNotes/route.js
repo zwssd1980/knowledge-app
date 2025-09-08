@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import getDbConnection from '@/lib/db';
 import { cookies } from "next/headers";
 
+// 显式声明为动态路由
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   try {
     const cookieStore = cookies();
