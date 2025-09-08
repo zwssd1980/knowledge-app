@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import MDEditor from "@uiw/react-md-editor";
 
 // ==================== 笔记树组件 ====================
@@ -124,6 +125,18 @@ export default function KnowledgeBase() {
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedNodes, setExpandedNodes] = useState({});
   const [isCreating, setIsCreating] = useState(false); // 是否新建模式
+  const router = useRouter();
+
+  // ------------------ 登录检查 ------------------
+  useEffect(() => {
+    const checkLogin = async () => {
+      const res = await fetch("/api/auth/check"); // 我们需要创建一个 check API
+      if (!res.ok) {
+        router.push("/login");
+      }
+    };
+    checkLogin();
+  }, [router]);
 
   // 获取笔记树
   useEffect(() => {
