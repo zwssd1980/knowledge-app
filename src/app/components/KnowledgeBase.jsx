@@ -148,7 +148,8 @@ export default function KnowledgeBase() {
     setExpandedNodes((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const rootNotes = notes.filter((n) => !n.parentId);
+  // const rootNotes = notes.filter((n) => !n.parentId);
+  const rootNotes = Array.isArray(notes) ? notes.filter((n) => !n.parentId) : [];
 
   return (
     <div className="flex h-screen bg-white">
