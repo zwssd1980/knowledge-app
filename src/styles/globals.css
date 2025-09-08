@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 body {
-  background-color: #ffffff;
+  background-color: oklch(98.18% .0054 95.0986);
   color: #333333;
   font-family: var(--font-sans);
 }
 
 .wmde-markdown {
-  background-color: #ffffff;
+  background-color: oklch(98.18% .0054 95.0986);
   color: #333333;
 }
 
@@ -109,4 +109,20 @@ body {
 
 .btn-success:hover {
   background-color: #73d13d;
+}
+
+.bg-sidebar {
+    background-color: oklch(96.63% .008 98.8792);
+}
+
+.max-w-2xl {
+    max-width: 42rem;
+}
+
+.py-3 {
+    padding-block: 12px;
+}
+
+.px-4 {
+    padding-inline: 16px;
 }

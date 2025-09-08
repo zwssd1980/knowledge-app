@@ -1,0 +1,58 @@
+"use client";
+import MDEditor from "@uiw/react-md-editor";
+
+export default function EditorPanel({
+  selectedNote,
+  noteContent,
+  setNoteContent,
+  noteTitle,
+  setNoteTitle,
+  handleSave,
+  rootNotes,
+}) {
+  return (
+    <div className="w-3/4 flex flex-col">
+      {selectedNote ? (
+      <div className="editor-toolbar flex justify-between items-center p-4 border-b border-gray-200">
+        <div>
+            <input
+              type="text"
+              value={noteTitle}
+              onChange={(e) => setNoteTitle(e.target.value)}
+              placeholder="输入标题..."
+              className="text-xl font-bold border-b border-gray-300 focus:outline-none"
+            />
+        </div>
+          <button onClick={handleSave} className="btn btn-primary">
+            保存
+          </button>
+      </div>
+          ) : null}
+      <div className="flex-grow p-4">
+        {selectedNote ? (
+          <MDEditor
+            value={noteContent}
+            onChange={setNoteContent}
+            height="100%"
+            preview="live"
+            data-color-mode="light"
+            className="border-0 shadow-none"
+          />
+        ) : (
+          <div className="w-full min-h-full pl-72">
+            <div className="w-full mx-auto px-4 sm:px-6 md:pt-6 pb-8">
+              <div className="min-w-0 mx-auto w-full max-w-2xl">
+              {rootNotes?.map((note) => (
+                <div key={note.id} className="group relative flex flex-col justify-start items-start w-full px-4 py-3 mb-2 gap-2 text-card-foreground rounded-lg border border-border transition-colors bg-card">
+                  <div className="w-full text-sm leading-tight text-muted-foreground select-none cursor-pointer hover:text-foreground transition-colors">{note.name}</div>
+                  <div className="w-full flex flex-col justify-start items-start gap-2">{note.content}</div>
+                </div>
+              ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
