@@ -1,8 +1,8 @@
 "use client";
-import { useState, useEffect, useRef } from 'react';
-import MDEditor from '@uiw/react-md-editor';
-import getDbConnection from '../../lib/db';
+import { useState, useEffect } from "react";
+import MDEditor from "@uiw/react-md-editor";
 
+// ==================== 笔记树组件 ====================
 function NoteTree({
   notes,
   onNoteClick,
@@ -15,7 +15,7 @@ function NoteTree({
   toggleExpand,
 }) {
   const [editingNoteId, setEditingNoteId] = useState(null);
-  const [newName, setNewName] = useState('');
+  const [newName, setNewName] = useState("");
 
   const handleRename = (note) => {
     setEditingNoteId(note.id);
@@ -29,26 +29,33 @@ function NoteTree({
     }
   };
 
-  // 确保notes是数组
   const safeNotes = Array.isArray(notes) ? notes : [];
 
-  const filteredNotes = safeNotes.filter(note => {
+  const filteredNotes = safeNotes.filter((note) => {
     if (!searchTerm) return true;
-    return note.name.includes(searchTerm) ||
-           (note.children && note.children.length > 0 && note.children.some(child => child.name.includes(searchTerm)));
+    return (
+      note.name.includes(searchTerm) ||
+      (note.children &&
+        note.children.some((child) => child.name.includes(searchTerm)))
+    );
   });
 
   return (
     <ul className="note-tree">
-      {filteredNotes.map(note => (
+      {filteredNotes.map((note) => (
         <li key={note.id}>
           <div
-            className={`note-item flex justify-between items-center cursor-pointer ${selectedNote?.id === note.id ? 'selected' : ''}`}
+            className={`note-item flex justify-between items-center cursor-pointer ${
+              selectedNote?.id === note.id ? "selected" : ""
+            }`}
             style={{ paddingLeft: `${note.depth * 15 + 8}px` }}
           >
-            {note.children && note.children.length > 0 && (
-              <button onClick={() => toggleExpand(note.id)} className="mr-2 text-gray-500 hover:text-gray-700">
-                {expandedNodes[note.id] ? '▼' : '▶'}
+            {note.children?.length > 0 && (
+              <button
+                onClick={() => toggleExpand(note.id)}
+                className="mr-2 text-gray-500 hover:text-gray-700"
+              >
+                {expandedNodes[note.id] ? "▼" : "▶"}
               </button>
             )}
             {editingNoteId === note.id ? (
@@ -57,7 +64,9 @@ function NoteTree({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 onBlur={() => handleRenameSubmit(note.id)}
-                onKeyDown={(e) => e.key === 'Enter' && handleRenameSubmit(note.id)}
+                onKeyDown={(e) =>
+                  e.key === "Enter" && handleRenameSubmit(note.id)
+                }
                 className="bg-gray-100 border border-gray-300 rounded px-2 py-1 flex-grow"
                 autoFocus
               />
@@ -76,18 +85,18 @@ function NoteTree({
                 className="btn-icon text-green-500 hover:text-green-700"
                 title="添加子笔记"
               >
-                <span className="text-lg">+</span>
+                +
               </button>
               <button
                 onClick={() => onDeleteNote(note.id)}
                 className="btn-icon text-red-500 hover:text-red-700"
                 title="删除笔记"
               >
-                <span className="text-lg">×</span>
+                ×
               </button>
             </div>
           </div>
-          {note.children && note.children.length > 0 && expandedNodes[note.id] && (
+          {note.children?.length > 0 && expandedNodes[note.id] && (
             <NoteTree
               notes={note.children}
               onNoteClick={onNoteClick}
@@ -106,180 +115,182 @@ function NoteTree({
   );
 }
 
+// ==================== 主组件 ====================
 export default function KnowledgeBase() {
   const [notes, setNotes] = useState([]);
   const [selectedNote, setSelectedNote] = useState(null);
-  const [noteContent, setNoteContent] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [noteContent, setNoteContent] = useState("");
+  const [noteTitle, setNoteTitle] = useState(""); // 标题输入框
+  const [searchTerm, setSearchTerm] = useState("");
   const [expandedNodes, setExpandedNodes] = useState({});
-  const [debouncedContent, setDebouncedContent] = useState('');
-  const debounceTimer = useRef(null);
+  const [isCreating, setIsCreating] = useState(false); // 是否新建模式
 
-  // 移除初始化展开根节点的useEffect，因为已经在获取笔记时处理
+  // 获取笔记树
   useEffect(() => {
     async function fetchNotes() {
       try {
-        const db = await getDbConnection();
-        const data = await db.all('SELECT id, name, content, parent_id, created_at, updated_at FROM notes WHERE user_id = (SELECT id FROM users WHERE username = ?)', ['user1']);
-
-        // 确保data是数组
-        const safeData = Array.isArray(data) ? data : [];
-        setNotes(safeData);
-
-        // 初始化展开所有节点
-        const initialExpanded = {};
-        const expandAllNodes = (nodes) => {
-          if (!Array.isArray(nodes)) return;
-
-          nodes.forEach(node => {
-            if (node && node.id && node.children && node.children.length > 0) {
-              initialExpanded[node.id] = true;
-              expandAllNodes(node.children);
+        const res = await fetch("/api/notes/getNotes");
+        const data = await res.json();
+        setNotes(data);
+        const expanded = {};
+        const expandAll = (nodes) => {
+          nodes.forEach((node) => {
+            if (node.children?.length) {
+              expanded[node.id] = true;
+              expandAll(node.children);
             }
           });
         };
-
-        expandAllNodes(safeData);
-        setExpandedNodes(initialExpanded);
-      } catch (error) {
-        console.error('Error fetching notes:', error);
-        setNotes([]);
+        expandAll(data);
+        setExpandedNodes(expanded);
+      } catch (e) {
+        console.error("Error fetching notes:", e);
       }
     }
-
     fetchNotes();
   }, []);
 
-  useEffect(() => {
-    if (debounceTimer.current) {
-      clearTimeout(debounceTimer.current);
-    }
-    debounceTimer.current = setTimeout(() => {
-      setDebouncedContent(noteContent);
-    }, 1000);
-  }, [noteContent]);
-
-  useEffect(() => {
-    if (debouncedContent !== noteContent && selectedNote) {
-      handleSave();
-    }
-  }, [debouncedContent]);
-
-  const toggleExpand = (noteId) => {
-    setExpandedNodes(prev => ({
-      ...prev,
-      [noteId]: !prev[noteId],
-    }));
-  };
-
-  const handleNoteClick = (note) => {
+  // 点击笔记 -> 加载内容
+  const handleNoteClick = async (note) => {
+    setIsCreating(false); // 编辑已有笔记
     setSelectedNote(note);
-    setNoteContent(note.content || '');
+    try {
+      const res = await fetch(`/api/notes/getNoteContent?noteId=${note.id}`);
+      const data = await res.json();
+      setNoteContent(data.content || "");
+      setNoteTitle(note.name || "");
+    } catch (e) {
+      console.error("Error fetching content:", e);
+      setNoteContent("");
+    }
   };
 
+  // 新建 -> 打开右侧空白编辑器
+  const handleNewNote = (parentId = null) => {
+    setIsCreating(true);
+    setSelectedNote({ id: null, parentId });
+    setNoteTitle("新建笔记");
+    setNoteContent("");
+  };
+
+  // 保存
   const handleSave = async () => {
-    if (!selectedNote) return;
-    try {
-      const db = await getDbConnection();
-      await db.run('UPDATE notes SET content = ? WHERE id = ? AND user_id = (SELECT id FROM users WHERE username = ?)', [noteContent, selectedNote.id, 'user1']);
-    } catch (error) {
-      console.error('Error saving note:', error);
-    }
-  };
-
-  const handleNewNote = async (parentId) => {
-    try {
-      const db = await getDbConnection();
-      const result = await db.run('INSERT INTO notes (name, content, user_id, parent_id) VALUES (?, ?, (SELECT id FROM users WHERE username = ?), ?)', ['New Note', '# New Note', 'user1', parentId || null]);
-      const newNoteId = result.lastID;
-
-      const newNote = await db.get('SELECT id, name, content, created_at, updated_at FROM notes WHERE id = ?', [newNoteId]);
-
-      // 确保newNote有正确的格式
-      const formattedNote = {
-        ...newNote,
-        id: newNote.id.toString(),
-        children: [],
-      };
-
-      const addNoteToTree = (nodes, parentId, newNode) => {
-        return nodes.map(node => {
-          if (node.id === parentId) {
-            return {
-              ...node,
-              children: [...(node.children || []), newNode],
-            };
-          }
-          if (node.children) {
-            return {
-              ...node,
-              children: addNoteToTree(node.children, parentId, newNode),
-            };
-          }
-          return node;
+    if (isCreating) {
+      // 创建新笔记
+      try {
+        const res = await fetch("/api/notes/createNote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            parentId: selectedNote.parentId,
+            name: noteTitle,
+            content: noteContent,
+          }),
         });
-      };
-      setNotes(prevNotes => addNoteToTree(prevNotes, parentId, formattedNote));
-      setExpandedNodes(prev => ({
-        ...prev,
-        [parentId]: true,
-      }));
-    } catch (error) {
-      console.error('Error creating new note:', error);
+        const newNote = await res.json();
+        const formattedNote = {
+          ...newNote,
+          id: newNote.id.toString(),
+          children: [],
+        };
+
+        if (!selectedNote.parentId) {
+          setNotes((prev) => [...prev, formattedNote]);
+        } else {
+          const insertNode = (nodes) =>
+            nodes.map((n) =>
+              n.id === selectedNote.parentId
+                ? { ...n, children: [...(n.children || []), formattedNote] }
+                : {
+                    ...n,
+                    children: n.children ? insertNode(n.children) : [],
+                  }
+            );
+          setNotes((prev) => insertNode(prev));
+          setExpandedNodes((prev) => ({
+            ...prev,
+            [selectedNote.parentId]: true,
+          }));
+        }
+
+        setSelectedNote(formattedNote);
+        setIsCreating(false);
+      } catch (e) {
+        console.error("Error creating note:", e);
+      }
+    } else {
+      // 更新已有笔记
+      if (!selectedNote) return;
+      try {
+        await fetch("/api/notes/saveNote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            noteId: selectedNote.id,
+            content: noteContent,
+          }),
+        });
+        setNotes((prev) =>
+          prev.map((n) =>
+            n.id === selectedNote.id
+              ? { ...n, updatedAt: new Date().toISOString(), name: noteTitle }
+              : n
+          )
+        );
+      } catch (e) {
+        console.error("Error saving note:", e);
+      }
     }
   };
 
+  // 删除
   const handleDeleteNote = async (noteId) => {
     try {
-      const db = await getDbConnection();
-      await db.run('DELETE FROM notes WHERE id = ? AND user_id = (SELECT id FROM users WHERE username = ?)', [noteId, 'user1']);
-
-      const removeNoteFromTree = (nodes, id) => {
-        return nodes
-          .filter(node => node.id !== id)
-          .map(node => {
-            if (node.children) {
-              return {
-                ...node,
-                children: removeNoteFromTree(node.children, id),
-              };
-            }
-            return node;
-          });
-      };
-      setNotes(prevNotes => removeNoteFromTree(prevNotes, noteId));
+      await fetch("/api/notes/deleteNote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ noteId }),
+      });
+      const removeNode = (nodes) =>
+        nodes
+          .filter((n) => n.id !== noteId)
+          .map((n) => ({
+            ...n,
+            children: n.children ? removeNode(n.children) : [],
+          }));
+      setNotes((prev) => removeNode(prev));
       if (selectedNote?.id === noteId) {
         setSelectedNote(null);
-        setNoteContent('');
+        setNoteContent("");
       }
-    } catch (error) {
-      console.error('Error deleting note:', error);
+    } catch (e) {
+      console.error("Error deleting note:", e);
     }
   };
 
+  // 重命名
   const handleRenameNote = async (noteId, newName) => {
     try {
-      const db = await getDbConnection();
-      await db.run('UPDATE notes SET name = ? WHERE id = ? AND user_id = (SELECT id FROM users WHERE username = ?)', [newName, noteId, 'user1']);
-
-      const renameNoteInTree = (nodes, id, newName) => {
-        return nodes.map(node => {
-          if (node.id === id) {
-            return { ...node, name: newName };
-          }
-          if (node.children) {
-            return {
-              ...node,
-              children: renameNoteInTree(node.children, id, newName),
-            };
-          }
-          return node;
-        });
-      };
-      setNotes(prevNotes => renameNoteInTree(prevNotes, noteId, newName));
-    } catch (error) {
-      console.error('Error renaming note:', error);
+      await fetch("/api/notes/renameNote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ noteId, newName }),
+      });
+      const updateName = (nodes) =>
+        nodes.map((n) =>
+          n.id === noteId
+            ? { ...n, name: newName }
+            : { ...n, children: n.children ? updateName(n.children) : [] }
+        );
+      setNotes((prev) => updateName(prev));
+    } catch (e) {
+      console.error("Error renaming note:", e);
     }
+  };
+
+  // 展开/折叠
+  const toggleExpand = (id) => {
+    setExpandedNodes((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   return (
@@ -295,16 +306,12 @@ export default function KnowledgeBase() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
-          <svg className="absolute left-2 top-2.5 h-4 w-4 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-            <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
-          </svg>
         </div>
         <div className="mb-4 flex justify-between items-center">
           <span className="text-sm text-gray-600">全部笔记</span>
           <button
             onClick={() => handleNewNote(null)}
             className="btn btn-success text-sm"
-            title="创建新笔记"
           >
             新建笔记
           </button>
@@ -324,32 +331,26 @@ export default function KnowledgeBase() {
 
       {/* 右侧编辑器 */}
       <div className="w-3/4 flex flex-col">
-        {/* 工具栏 */}
         <div className="editor-toolbar flex justify-between items-center p-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-800">
-              {selectedNote ? selectedNote.name : '编辑器'}
-            </h2>
-            {selectedNote && (
-              <div className="text-sm text-gray-500 mt-1">
-                <span>创建时间: {new Date(selectedNote.createdAt).toLocaleString()}</span>
-                <span className="ml-4">更新时间: {new Date(selectedNote.updatedAt).toLocaleString()}</span>
-              </div>
+            {(isCreating || selectedNote) && (
+              <input
+                type="text"
+                value={noteTitle}
+                onChange={(e) => setNoteTitle(e.target.value)}
+                placeholder="输入标题..."
+                className="text-xl font-bold border-b border-gray-300 focus:outline-none"
+              />
             )}
           </div>
-          <div>
-            <button
-              onClick={handleSave}
-              className="btn btn-primary"
-            >
+          {(isCreating || selectedNote) && (
+            <button onClick={handleSave} className="btn btn-primary">
               保存
             </button>
-          </div>
+          )}
         </div>
-
-        {/* 编辑器 */}
         <div className="flex-grow p-4 editor-container">
-          {selectedNote ? (
+          {(isCreating || selectedNote) ? (
             <MDEditor
               value={noteContent}
               onChange={setNoteContent}
@@ -357,11 +358,6 @@ export default function KnowledgeBase() {
               preview="live"
               data-color-mode="light"
               className="border-0 shadow-none"
-              toolbar={[
-                'bold', 'italic', 'strikethrough', 'hr',
-                'title', 'list', 'quote', 'code', 'link', 'image',
-                'table', 'save',
-              ]}
             />
           ) : (
             <div className="text-gray-500 text-center mt-20">
