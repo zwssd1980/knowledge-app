@@ -1,8 +1,15 @@
 import { NextResponse } from 'next/server';
 import getDbConnection from '@/lib/db';
+import { cookies } from "next/headers";
 
 export async function GET(req) {
   try {
+    const cookieStore = cookies();
+    const userId = cookieStore.get("userId")?.value; // 从cookie里取
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const url = new URL(req.url);
     const noteId = url.searchParams.get('noteId');
 
@@ -12,8 +19,8 @@ export async function GET(req) {
 
     const db = await getDbConnection();
     const note = await db.get(
-      'SELECT id, name, content, created_at, updated_at FROM notes WHERE id = ? AND user_id = (SELECT id FROM users WHERE username = ?)',
-      [noteId, 'user1'] // 这里可以改成从 cookie 里拿 userId
+      'SELECT id, name, content, created_at, updated_at FROM notes WHERE id = ? AND user_id = ?',
+      [noteId, userId] // 这里可以改成从 cookie 里拿 userId
     );
 
     if (!note) {
