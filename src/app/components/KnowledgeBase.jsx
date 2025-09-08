@@ -153,12 +153,11 @@ export default function KnowledgeBase() {
   return (
     <div className="flex h-screen bg-white">
       {/* 左侧笔记树 */}
-      <div className="w-1/4 border-r border-gray-200 p-4 overflow-auto">
-        <h2 className="text-xl font-bold mb-4 text-gray-800">笔记</h2>
+      <div className="w-1/4 border-r border-gray-200 p-4 overflow-auto px-3 py-6">
         <input
           type="text"
-          placeholder="搜索笔记..."
-          className="w-full p-2 mb-3 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="搜索笔记"
+          className="w-7/8 text-sidebar-foreground bg-sidebar border border-border text-sm rounded-lg p-1 pl-8 outline-0"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />

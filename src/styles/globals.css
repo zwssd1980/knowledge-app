@@ -143,3 +143,44 @@ body {
 .mb-2 {
     margin-bottom: 8px;
 }
+
+.text-muted-foreground {
+    color: #777173;
+}
+
+.gap-2 {
+    gap: 8px;
+}
+
+.text-sm {
+    font-size: .875rem;
+    line-height: calc(1.25 / .875);
+}
+
+.pl-8 {
+    padding-left: calc(4px * 8);
+}
+
+.p-1 {
+    padding: calc(4px * 1);
+}
+
+.w-full {
+    width: 100%;
+}
+
+.py-6 {
+    padding-block: calc(4px * 6);
+}
+
+.w-72 {
+    width: calc(4px * 72);
+}
+
+.px-3 {
+    padding-inline: calc(4px * 3);
+}
+
+.py-6 {
+    padding-block: calc(4px * 6);
+}
