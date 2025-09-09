@@ -1,5 +1,6 @@
 "use client";
 import MDEditor from "@uiw/react-md-editor";
+import NoteDetail from "./NoteDetail";
 
 export default function EditorPanel({
   selectedNote,
@@ -19,6 +20,7 @@ export default function EditorPanel({
           <div className="relative w-3/4 h-auto flex flex-row justify-start items-center">
             <input
               type="text"
+              value={noteTitle}
               onChange={(e) => setNoteTitle(e.target.value)}
               placeholder="输入标题..."
               className="w-full text-sidebar-foreground bg-sidebar border border-border text-xm rounded-lg p-1 pl-8 outline-0"
@@ -30,16 +32,21 @@ export default function EditorPanel({
         </div>
       ) : null}
 
-      <div className="flex-grow p-4 overflow-auto">
+      <div className="flex-grow overflow-auto">
         {selectedNote ? (
-          <MDEditor
-            value={noteContent}
-            onChange={setNoteContent}
-            height="100%"
-            preview="edit"
-            data-color-mode="light"
-            className="border-0 shadow-none"
-          />
+          <div className="h-full flex flex-col">
+            <div className="flex-grow">
+              <MDEditor
+                value={noteContent}
+                onChange={setNoteContent}
+                height="100%"
+                preview="edit"
+                data-color-mode="light"
+                className="border-0 shadow-none"
+              />
+            </div>
+            <NoteDetail note={selectedNote} />
+          </div>
         ) : (
           <div className="w-full min-h-full">
             <div className="w-full mx-auto px-4 sm:px-6 md:pt-6 pb-8 py-6">

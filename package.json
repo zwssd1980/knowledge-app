@@ -13,6 +13,7 @@
     "@tailwindcss/postcss": "^4.1.13",
     "@uiw/react-md-editor": "^4.0.8",
     "autoprefixer": "^10.4.19",
+    "date-fns": "^4.1.0",
     "flexsearch": "^0.7.31",
     "jspdf": "^2.5.1",
     "markdown-it": "^14.1.0",
