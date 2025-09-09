@@ -1,4 +1,4 @@
-"use client";
+"use client"
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,18 @@ export default function KnowledgeBase() {
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedNodes, setExpandedNodes] = useState({});
   const [isCreating, setIsCreating] = useState(false);
+  const [isMobile, setIsMobile] = useState(false); // 是否移动端
+  const [showSidebar, setShowSidebar] = useState(false); // 移动端抽屉
   const router = useRouter();
+
+  // 判断移动端
+  useEffect(() => {
+    const mobile =
+      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+        navigator.userAgent
+      ) || window.matchMedia("(pointer: coarse)").matches;
+    setIsMobile(mobile);
+  }, []);
 
   // 登录检查
   useEffect(() => {
@@ -52,6 +63,7 @@ export default function KnowledgeBase() {
   const handleNoteClick = async (note) => {
     setIsCreating(false);
     setSelectedNote(note);
+    if (isMobile) setShowSidebar(false); // 移动端点击隐藏侧栏
     try {
       const res = await fetch(`/api/notes/getNoteContent?noteId=${note.id}`);
       const data = await res.json();
@@ -148,34 +160,50 @@ export default function KnowledgeBase() {
     setExpandedNodes((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  // const rootNotes = notes.filter((n) => !n.parentId);
   const rootNotes = Array.isArray(notes) ? notes.filter((n) => !n.parentId) : [];
 
   return (
-    <div className="flex h-screen bg-white">
-      {/* 左侧笔记树 */}
-      <div className="w-1/4 border-r border-gray-200 p-4 overflow-auto px-3 py-6">
-        <input
-          type="text"
-          placeholder="搜索笔记"
-          className="w-7/8 text-sidebar-foreground bg-sidebar border border-border text-sm rounded-lg p-1 pl-8 outline-0"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-        <NoteTree
-          notes={notes}
-          selectedNote={selectedNote}
-          onNoteClick={handleNoteClick}
-          onNewNote={handleNewNote}
-          onDeleteNote={handleDeleteNote}
-          onRenameNote={handleRenameNote}
-          searchTerm={searchTerm}
-          expandedNodes={expandedNodes}
-          toggleExpand={toggleExpand}
-        />
-      </div>
+    <div className="flex h-screen bg-white relative">
+      {/* 手机端菜单按钮 */}
+      {isMobile && (
+        <button
+          className="absolute top-4 left-4 z-50 bg-gray-100 p-2 rounded shadow"
+          onClick={() => setShowSidebar(true)}
+        >
+          ☰
+        </button>
+      )}
 
-      {/* 右侧编辑器/文章列表 */}
+      {/* 左侧笔记树 */}
+      {(!isMobile || showSidebar) && (
+        <div className={`border-r border-gray-200 p-4 overflow-auto px-3 py-6 ${isMobile ? "fixed inset-y-0 left-0 w-3/4 max-w-xs bg-white z-50 shadow-lg" : "w-1/4"}`}>
+          {isMobile && (
+            <button className="mb-4 text-gray-500" onClick={() => setShowSidebar(false)}>
+              ← 关闭
+            </button>
+          )}
+          <input
+            type="text"
+            placeholder="搜索笔记"
+            className="w-full text-sidebar-foreground bg-sidebar border border-border text-sm rounded-lg p-1 pl-8 outline-0 mb-4"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          <NoteTree
+            notes={notes}
+            selectedNote={selectedNote}
+            onNoteClick={handleNoteClick}
+            onNewNote={handleNewNote}
+            onDeleteNote={handleDeleteNote}
+            onRenameNote={handleRenameNote}
+            searchTerm={searchTerm}
+            expandedNodes={expandedNodes}
+            toggleExpand={toggleExpand}
+          />
+        </div>
+      )}
+
+      {/* 右侧编辑器 */}
       <EditorPanel
         selectedNote={selectedNote}
         noteContent={noteContent}
@@ -184,7 +212,9 @@ export default function KnowledgeBase() {
         setNoteTitle={setNoteTitle}
         handleSave={handleSave}
         rootNotes={rootNotes}
+        onToggleSidebar={() => setShowSidebar(true)}
       />
     </div>
   );
 }
+// E:\mycode\js\knowledge-app\src\app\components\KnowledgeBase.jsx
