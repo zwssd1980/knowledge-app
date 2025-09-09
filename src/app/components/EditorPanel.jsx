@@ -16,13 +16,12 @@ export default function EditorPanel({
     <div className="flex-grow flex flex-col">
       {selectedNote ? (
         <div className="editor-toolbar flex justify-between items-center p-4 border-b border-gray-200">
-          <div>
+          <div className="relative w-3/4 h-auto flex flex-row justify-start items-center">
             <input
               type="text"
-              value={noteTitle}
               onChange={(e) => setNoteTitle(e.target.value)}
               placeholder="输入标题..."
-              className="text-xl font-bold border-b border-gray-300 focus:outline-none"
+              className="w-full text-sidebar-foreground bg-sidebar border border-border text-xm rounded-lg p-1 pl-8 outline-0"
             />
           </div>
           <button onClick={handleSave} className="btn btn-primary">
@@ -37,7 +36,7 @@ export default function EditorPanel({
             value={noteContent}
             onChange={setNoteContent}
             height="100%"
-            preview="live"
+            preview="edit"
             data-color-mode="light"
             className="border-0 shadow-none"
           />

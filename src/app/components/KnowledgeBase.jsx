@@ -41,7 +41,22 @@ export default function KnowledgeBase() {
       try {
         const res = await fetch("/api/notes/getNotes");
         const data = await res.json();
-        setNotes(data);
+        
+        // 构建树形结构
+        const buildTree = (notes, parentId = null, depth = 0) => {
+          return notes
+            .filter(note => note.parent_id === parentId)
+            .map(note => ({
+              ...note,
+              depth,
+              children: buildTree(notes, note.id, depth + 1)
+            }));
+        };
+        
+        const treeData = buildTree(data);
+        setNotes(treeData);
+        
+        // 初始化展开状态
         const expanded = {};
         const expandAll = (nodes) => {
           nodes.forEach((node) => {
@@ -51,7 +66,7 @@ export default function KnowledgeBase() {
             }
           });
         };
-        expandAll(data);
+        expandAll(treeData);
         setExpandedNodes(expanded);
       } catch (err) {
         console.error(err);
@@ -78,7 +93,7 @@ export default function KnowledgeBase() {
   const handleNewNote = (parentId = null) => {
     setIsCreating(true);
     setSelectedNote({ id: null, parentId });
-    setNoteTitle("新建笔记");
+    setNoteTitle("笔记标题");
     setNoteContent("");
   };
 
@@ -176,12 +191,21 @@ export default function KnowledgeBase() {
 
       {/* 左侧笔记树 */}
       {(!isMobile || showSidebar) && (
-        <div className={`border-r border-gray-200 p-4 overflow-auto px-3 py-6 ${isMobile ? "fixed inset-y-0 left-0 w-3/4 max-w-xs bg-white z-50 shadow-lg" : "w-1/4"}`}>
+        <div className={`border-r border-gray-200 p-4 overflow-auto px-3 py-6 ${isMobile ? "fixed inset-y-0 left-0 w-3/4 max-w-xs bg-white z-50 shadow-lg bg-background" : "w-1/4"}`}>
           {isMobile && (
             <button className="mb-4 text-gray-500" onClick={() => setShowSidebar(false)}>
               ← 关闭
             </button>
           )}
+
+          {/* 新增笔记按钮 */}
+          <button
+            onClick={() => handleNewNote(null)}
+            className="mb-4 w-full btn btn-success"
+          >
+            新增笔记
+          </button>
+
           <input
             type="text"
             placeholder="搜索笔记"

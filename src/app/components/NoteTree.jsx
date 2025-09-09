@@ -28,7 +28,6 @@ export default function NoteTree({
   };
 
   const safeNotes = Array.isArray(notes) ? notes : [];
-
   const filteredNotes = safeNotes.filter((note) => {
     if (!searchTerm) return true;
     return (
@@ -56,6 +55,7 @@ export default function NoteTree({
                 {expandedNodes[note.id] ? "▼" : "▶"}
               </button>
             )}
+            {/* 编辑和显示逻辑 */}
             {editingNoteId === note.id ? (
               <input
                 type="text"
@@ -77,6 +77,7 @@ export default function NoteTree({
                 {note.name}
               </span>
             )}
+            {/* 操作按钮 */}
             <div className="flex space-x-1">
               <button
                 onClick={() => onNewNote(note.id)}
@@ -94,6 +95,7 @@ export default function NoteTree({
               </button>
             </div>
           </div>
+          {/* 递归渲染子节点 */}
           {note.children?.length > 0 && expandedNodes[note.id] && (
             <NoteTree
               notes={note.children}

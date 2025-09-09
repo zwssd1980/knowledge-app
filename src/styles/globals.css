@@ -218,6 +218,10 @@ body {
     background-color: rgba(0,0,0,0.3);
     z-index: 40;
   }
+
+  .bg-background {
+    background-color: oklch(98.18% .0054 95.0986);
+  }
 }
 
 /* 桌面端各种分辨率自适应 */
