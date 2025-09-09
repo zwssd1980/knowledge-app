@@ -2,7 +2,7 @@
 
 import MDEditor from "@uiw/react-md-editor";
 
-export default function EditorPanel({
+export default function EditorNote({
   selectedNote,
   noteContent,
   setNoteContent,
