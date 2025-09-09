@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import NoteTree from "./NoteTree";
+import NotesList from "./NotesList";
 import EditorPanel from "./EditorPanel";
 
 export default function KnowledgeBase() {
@@ -96,6 +97,13 @@ export default function KnowledgeBase() {
     setNoteTitle("笔记标题");
     setNoteContent("");
   };
+
+  const handleEditNote = (note) => {
+    setIsCreating(true);
+    setSelectedNote(note);
+    setNoteTitle(note.name);
+    setNoteContent(note.content);
+  }
 
   const handleSave = async () => {
     if (isCreating) {
@@ -218,6 +226,7 @@ export default function KnowledgeBase() {
             selectedNote={selectedNote}
             onNoteClick={handleNoteClick}
             onNewNote={handleNewNote}
+            onEditNote={handleEditNote}
             onDeleteNote={handleDeleteNote}
             onRenameNote={handleRenameNote}
             searchTerm={searchTerm}
@@ -227,17 +236,26 @@ export default function KnowledgeBase() {
         </div>
       )}
 
-      {/* 右侧编辑器 */}
-      <EditorPanel
-        selectedNote={selectedNote}
-        noteContent={noteContent}
-        setNoteContent={setNoteContent}
-        noteTitle={noteTitle}
-        setNoteTitle={setNoteTitle}
-        handleSave={handleSave}
-        rootNotes={rootNotes}
-        onToggleSidebar={() => setShowSidebar(true)}
-      />
+      {/* 右侧笔记列表 */}
+      {isCreating ? (
+        <EditorPanel
+          selectedNote={selectedNote}
+          noteContent={noteContent}
+          setNoteContent={setNoteContent}
+          noteTitle={noteTitle}
+          setNoteTitle={setNoteTitle}
+          handleSave={handleSave}
+          rootNotes={rootNotes}
+          isMobile={isMobile}
+          onToggleSidebar={() => setShowSidebar(true)}
+        />
+      ) : (
+        <NotesList
+          selectedNote={selectedNote}
+          rootNotes={rootNotes}
+          onToggleSidebar={() => setShowSidebar(true)}
+        />
+      )}
     </div>
   );
 }

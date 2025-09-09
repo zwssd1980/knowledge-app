@@ -6,6 +6,7 @@ export default function NoteTree({
   selectedNote,
   onNoteClick,
   onNewNote,
+  onEditNote,
   onDeleteNote,
   onRenameNote,
   searchTerm,
@@ -89,7 +90,7 @@ export default function NoteTree({
                 </svg>
               </button>
               <button
-                onClick={() => onNoteClick(note)}
+                onClick={() => onEditNote(note)}
                 className="p-1 rounded hover:bg-gray-100 transition-colors"
                 title="编辑笔记"
               >
