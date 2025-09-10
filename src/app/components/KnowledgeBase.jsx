@@ -100,13 +100,13 @@ export default function KnowledgeBase() {
 
   const handleEditNote = (note) => {
     setIsCreating(true);
-    setSelectedNote(note);
+    setSelectedNote({id: note.id});
     setNoteTitle(note.name);
     setNoteContent(note.content);
   }
 
   const handleSave = async () => {
-    if (isCreating) {
+    if (selectedNote.id == null) {
       try {
         const res = await fetch("/api/notes/createNote", {
           method: "POST",
@@ -124,12 +124,12 @@ export default function KnowledgeBase() {
       } catch (err) {
         console.error(err);
       }
-    } else if (selectedNote) {
+    } else {
       try {
         await fetch("/api/notes/saveNote", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ noteId: selectedNote.id, content: noteContent }),
+          body: JSON.stringify({ noteId: selectedNote.id, name: noteTitle, content: noteContent }),
         });
         setNotes((prev) =>
           prev.map((n) =>
@@ -245,7 +245,6 @@ export default function KnowledgeBase() {
           noteTitle={noteTitle}
           setNoteTitle={setNoteTitle}
           handleSave={handleSave}
-          rootNotes={rootNotes}
           isMobile={isMobile}
           onToggleSidebar={() => setShowSidebar(true)}
         />

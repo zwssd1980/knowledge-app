@@ -43,9 +43,8 @@ export default function NoteTree({
       {filteredNotes.map((note) => (
         <li key={note.id}>
           <div
-            className={`note-item group flex justify-between items-center cursor-pointer ${
-              selectedNote?.id === note.id ? "selected" : ""
-            }`}
+            className={`note-item group flex justify-between items-center cursor-pointer ${selectedNote?.id === note.id ? "selected" : ""
+              }`}
             style={{ paddingLeft: `${note.depth * 15 + 8}px` }}
           >
             {note.children?.length > 0 && (
@@ -99,12 +98,16 @@ export default function NoteTree({
                 </svg>
               </button>
               <button
-                onClick={() => onDeleteNote(note.id)}
+                onClick={() => {
+                  if (window.confirm(`确定要删除笔记 "${note.name}" 吗？`)) {
+                    onDeleteNote(note.id);
+                  }
+                }}
                 className="p-1 rounded hover:bg-gray-100 transition-colors"
                 title="删除笔记"
               >
                 <svg width="16" height="16" fill="none" stroke="red" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                 </svg>
               </button>
             </div>
@@ -116,6 +119,7 @@ export default function NoteTree({
               onNoteClick={onNoteClick}
               selectedNote={selectedNote}
               onNewNote={onNewNote}
+              onEditNote={onEditNote}
               onDeleteNote={onDeleteNote}
               onRenameNote={onRenameNote}
               searchTerm={searchTerm}

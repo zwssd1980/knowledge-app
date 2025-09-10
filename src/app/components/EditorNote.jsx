@@ -9,7 +9,6 @@ export default function EditorNote({
     noteTitle,
     setNoteTitle,
     handleSave,
-    rootNotes,
     isMobile,
     onToggleSidebar
 }) {

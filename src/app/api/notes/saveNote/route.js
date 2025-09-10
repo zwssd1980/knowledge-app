@@ -1,17 +1,24 @@
 import { NextResponse } from 'next/server';
 import getDbConnection from '@/lib/db';
+import { cookies } from "next/headers";
 
 export async function POST(req) {
   try {
-    const { noteId, content } = await req.json();
+    const cookieStore = cookies();
+    const userId = cookieStore.get("userId")?.value; // 从cookie里取
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { noteId, name, content } = await req.json();
 
     const db = await getDbConnection();
     await db.run(
       `UPDATE notes 
-       SET content = ?, updated_at = CURRENT_TIMESTAMP 
+       SET name = ?, content = ?, updated_at = CURRENT_TIMESTAMP 
        WHERE id = ? 
-         AND user_id = (SELECT id FROM users WHERE username = ?)`,
-      [content, noteId, 'user1']
+         AND user_id = ?`,
+      [name, content, noteId, userId]
     );
 
     return NextResponse.json({ success: true });
