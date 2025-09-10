@@ -50,9 +50,11 @@ export default function NoteTree({
             {note.children?.length > 0 && (
               <button
                 onClick={() => toggleExpand(note.id)}
-                className="mr-2 text-gray-500 hover:text-gray-700"
+                className="cursor-pointer hover:opacity-80 transition-opacity"
               >
-                {expandedNodes[note.id] ? "▼" : "▶"}
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right w-5 h-auto shrink-0 opacity-40">
+                  <path d={expandedNodes[note.id] ? "m6 9 6 6 6-6" : "m9 18 6-6-6-6"}></path>
+                </svg>
               </button>
             )}
             {/* 编辑和显示逻辑 */}
