@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import NoteTree from "./NoteTree";
 import NotesList from "./NotesList";
-import EditorPanel from "./EditorPanel";
+import EditorNote from "./EditorNote";
 
 export default function KnowledgeBase() {
   const [notes, setNotes] = useState([]);
@@ -238,7 +238,7 @@ export default function KnowledgeBase() {
 
       {/* 右侧笔记列表 */}
       {isCreating ? (
-        <EditorPanel
+        <EditorNote
           selectedNote={selectedNote}
           noteContent={noteContent}
           setNoteContent={setNoteContent}

@@ -6,7 +6,7 @@ import { format } from 'date-fns';
 export default function NoteDetail({ note }) {
   const formatDate = (dateString) => {
     if (!dateString) return '';
-    return format(new Date(dateString), 'yyyy-MM-dd HH:mm:ss');
+    return format(new Date(dateString), 'yy-MM-dd');
   };
 
   if (!note) {
@@ -26,16 +26,13 @@ export default function NoteDetail({ note }) {
         {/* 元信息 */}
         <div className="flex gap-4 text-sm text-gray-500 mb-6">
           <div>
-            创建时间: {formatDate(note.created_at)}
-          </div>
-          <div>
-            更新时间: {formatDate(note.updated_at)}
+            {formatDate(note.created_at)} 创建
           </div>
         </div>
 
         {/* 笔记内容 */}
         <div className="prose max-w-none">
-          {note.content || '暂无内容'}
+          {note.content || '无内容'}
         </div>
 
         {/* 子笔记列表 */}

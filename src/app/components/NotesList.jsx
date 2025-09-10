@@ -11,8 +11,12 @@ export default function NotesList({
     <div className="flex-grow flex flex-col">
       <div className="flex-grow overflow-auto">
         {selectedNote ? (
-          <div className="h-full flex flex-col">
-            <NoteDetail note={selectedNote} />
+          <div className="w-full min-h-full">
+            <div className="w-full mx-auto px-4 sm:px-6 md:pt-6 pb-8 py-6">
+              <div className="min-w-0 mx-auto w-full max-w-2xl">
+                <NoteDetail note={selectedNote} />
+              </div>
+            </div>
           </div>
         ) : (
           <div className="w-full min-h-full">
