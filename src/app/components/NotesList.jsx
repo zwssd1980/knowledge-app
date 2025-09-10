@@ -1,5 +1,6 @@
 "use client";
 import NoteDetail from "./NoteDetail";
+import ReactMarkdown from 'react-markdown';
 
 export default function NotesList({
   selectedNote,
@@ -32,7 +33,7 @@ export default function NotesList({
                       {note.name}
                     </div>
                     <div className="w-full flex flex-col justify-start items-start gap-2">
-                      {note.content}
+                      {note.content ? <ReactMarkdown>{note.content}</ReactMarkdown> : '无内容'}
                     </div>
                   </div>
                 ))}

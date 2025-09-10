@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
+import ReactMarkdown from 'react-markdown';
 
 export default function NoteDetail({ note }) {
   const formatDate = (dateString) => {
@@ -32,7 +33,7 @@ export default function NoteDetail({ note }) {
 
         {/* 笔记内容 */}
         <div className="prose max-w-none">
-          {note.content || '无内容'}
+          {note.content ? <ReactMarkdown>{note.content}</ReactMarkdown> : '无内容'}
         </div>
 
         {/* 子笔记列表 */}
@@ -46,8 +47,11 @@ export default function NoteDetail({ note }) {
                   className="p-4 border rounded-lg hover:shadow-md transition-shadow"
                 >
                   <h3 className="font-medium mb-2">{child.name}</h3>
+                  <div className="prose max-w-none">
+                    {child.content ? <ReactMarkdown>{child.content}</ReactMarkdown> : '无内容'}
+                  </div>
                   <div className="text-sm text-gray-500">
-                    更新于 {formatDate(child.updated_at)}
+                    {formatDate(child.created_at)} 创建
                   </div>
                 </div>
               ))}

@@ -183,7 +183,11 @@ export default function KnowledgeBase() {
     setExpandedNodes((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const rootNotes = Array.isArray(notes) ? notes.filter((n) => !n.parentId) : [];
+  const rootNotes = Array.isArray(notes)
+  ? notes
+      .filter((n) => !n.parentId)
+      .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
+  : [];
 
   return (
     <div className="flex h-screen bg-white relative">
