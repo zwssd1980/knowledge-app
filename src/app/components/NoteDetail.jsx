@@ -2,29 +2,12 @@
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import ReactMarkdown from 'react-markdown';
+import 'github-markdown-css/github-markdown.css';
 
 export default function NoteDetail({ note }) {
   const formatDate = (dateString) => {
     if (!dateString) return '';
     return format(new Date(dateString), 'yy-MM-dd');
-  };
-
-  // 定义 ReactMarkdown 的 components 属性
-  const markdownComponents = {
-    pre: ({ node, ...props }) => (
-      <pre className="no-wrap overflow-auto w-full p-2 bg-muted/50 relative" {...props} />
-    ),
-    code: ({ node, inline, className, children, ...props }) => {
-      return !inline ? (
-        <code className={`language-text block text-sm leading-5 text-foreground ${className || ''}`} {...props}>
-          {children}
-        </code>
-      ) : (
-        <code className={className} {...props}>
-          {children}
-        </code>
-      );
-    },
   };
 
   if (!note) {
@@ -47,9 +30,9 @@ export default function NoteDetail({ note }) {
           </div>
         </div>
         {/* 笔记内容 */}
-        <div className="prose max-w-none">
+        <div className="markdown-body">
           {note.content ? (
-            <ReactMarkdown components={markdownComponents}>
+            <ReactMarkdown>
               {note.content}
             </ReactMarkdown>
           ) : (
@@ -67,11 +50,9 @@ export default function NoteDetail({ note }) {
                   className="p-4 border rounded-lg hover:shadow-md transition-shadow"
                 >
                   <h3 className="font-medium mb-2">{child.name}</h3>
-                  <div className="prose max-w-none">
+                  <div className="markdown-body">
                     {child.content ? (
-                      <ReactMarkdown components={markdownComponents}>
-                        {child.content}
-                      </ReactMarkdown>
+                      <ReactMarkdown>{child.content}</ReactMarkdown>
                     ) : (
                       '无内容'
                     )}
