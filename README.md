@@ -1,9 +1,10 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+开源的个人知识库系统。sqlite3数据库
 
-## Getting Started
-
+在项目下需要创建如下文件：
+```
 # .env
 DB_FILE=/data/dev.db
+```
 
 First, run the development server:
 
