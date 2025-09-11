@@ -2,6 +2,9 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+# .env
+DB_FILE=/data/dev.db
+
 First, run the development server:
 
 ```bash
