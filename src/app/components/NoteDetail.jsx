@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import ReactMarkdown from 'react-markdown';
@@ -8,6 +7,24 @@ export default function NoteDetail({ note }) {
   const formatDate = (dateString) => {
     if (!dateString) return '';
     return format(new Date(dateString), 'yy-MM-dd');
+  };
+
+  // 定义 ReactMarkdown 的 components 属性
+  const markdownComponents = {
+    pre: ({ node, ...props }) => (
+      <pre className="no-wrap overflow-auto w-full p-2 bg-muted/50 relative" {...props} />
+    ),
+    code: ({ node, inline, className, children, ...props }) => {
+      return !inline ? (
+        <code className={`language-text block text-sm leading-5 text-foreground ${className || ''}`} {...props}>
+          {children}
+        </code>
+      ) : (
+        <code className={className} {...props}>
+          {children}
+        </code>
+      );
+    },
   };
 
   if (!note) {
@@ -23,19 +40,22 @@ export default function NoteDetail({ note }) {
       <div className="max-w-3xl mx-auto">
         {/* 笔记标题 */}
         <h1 className="text-2xl font-bold mb-4">{note.name}</h1>
-
         {/* 元信息 */}
         <div className="flex gap-4 text-sm text-gray-500 mb-6">
           <div>
             {formatDate(note.created_at)} 创建
           </div>
         </div>
-
         {/* 笔记内容 */}
         <div className="prose max-w-none">
-          {note.content ? <ReactMarkdown>{note.content}</ReactMarkdown> : '无内容'}
+          {note.content ? (
+            <ReactMarkdown components={markdownComponents}>
+              {note.content}
+            </ReactMarkdown>
+          ) : (
+            '无内容'
+          )}
         </div>
-
         {/* 子笔记列表 */}
         {note.children && note.children.length > 0 && (
           <div className="mt-8">
@@ -48,7 +68,13 @@ export default function NoteDetail({ note }) {
                 >
                   <h3 className="font-medium mb-2">{child.name}</h3>
                   <div className="prose max-w-none">
-                    {child.content ? <ReactMarkdown>{child.content}</ReactMarkdown> : '无内容'}
+                    {child.content ? (
+                      <ReactMarkdown components={markdownComponents}>
+                        {child.content}
+                      </ReactMarkdown>
+                    ) : (
+                      '无内容'
+                    )}
                   </div>
                   <div className="text-sm text-gray-500">
                     {formatDate(child.created_at)} 创建
