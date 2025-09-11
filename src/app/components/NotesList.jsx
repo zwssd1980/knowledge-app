@@ -1,6 +1,7 @@
 "use client";
 import NoteDetail from "./NoteDetail";
 import ReactMarkdown from 'react-markdown';
+import 'github-markdown-css/github-markdown.css';
 
 export default function NotesList({
   selectedNote,
@@ -8,24 +9,6 @@ export default function NotesList({
   isMobile,
   onToggleSidebar,
 }) {
-  // 定义 ReactMarkdown 的 components 属性
-  const markdownComponents = {
-    pre: ({ node, ...props }) => (
-      <pre className="no-wrap overflow-auto w-full p-2 bg-muted/50 relative" {...props} />
-    ),
-    code: ({ node, inline, className, children, ...props }) => {
-      return !inline ? (
-        <code className={`language-text block text-sm leading-5 text-foreground ${className || ''}`} {...props}>
-          {children}
-        </code>
-      ) : (
-        <code className={className} {...props}>
-          {children}
-        </code>
-      );
-    },
-  };
-
   return (
     <div className="flex-grow flex flex-col">
       <div className="flex-grow overflow-auto">
@@ -51,7 +34,9 @@ export default function NotesList({
                       {note.name}
                     </div>
                     <div className="w-full flex flex-col justify-start items-start gap-2">
-                      {note.content ? <ReactMarkdown components={markdownComponents}>{note.content}</ReactMarkdown> : '无内容'}
+                      <div className="markdown-body">
+                        {note.content ? <ReactMarkdown>{note.content}</ReactMarkdown> : '无内容'}
+                      </div>
                     </div>
                   </div>
                 ))}
